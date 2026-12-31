@@ -1,0 +1,58 @@
+# Name of the account holder as printed on the card statement. Any other
+# cardholder is an authorized user of the card.
+holder: ALEX RIVERA
+
+# Every category a rule can assign has to be declared here.
+#
+# `exclude` lists the reports a category does NOT belong to. There are three,
+# and they answer different questions:
+#   spend     what did I consume this month?   (card charges + cash expenses)
+#   cashflow  how did my balance change?       (real movements only)
+#   income    how much did I earn?
+categories:
+  groceries: { exclude: [] }
+  eating-out: { exclude: [] }
+  transport: { exclude: [] }
+  health: { exclude: [] }
+  home: { exclude: [] }
+  services: { exclude: [] }
+  subscriptions: { exclude: [] }
+  shopping: { exclude: [] }
+  leisure: { exclude: [] }
+  fees: { exclude: [] }
+  salary: { exclude: [spend] }
+  # Paying the card moves money, but each purchase was already counted as spend.
+  card-payment: { exclude: [spend] }
+  # Money moved between my own accounts is not spend, income or a loss of cash.
+  internal-transfer: { exclude: [spend, cashflow, income] }
+  # Purchases by an authorized user of the card, who pays them back.
+  authorized-user: { exclude: [spend] }
+  # That person paying me back. The charges were never my spend, so this must
+  # not lower it.
+  reimbursement: { exclude: [spend, income] }
+  # A shop returning money. It lowers my spend; it is not new income.
+  refund: { exclude: [income] }
+
+# The first rule whose conditions all match wins, so exclusions go first.
+#   match       case-insensitive regular expression over the description
+#   source      bank | card
+#   direction   in | out
+#   cardholder  holder | authorized-user
+rules:
+  - { category: card-payment, source: bank, match: "^card payment" }
+  - { category: internal-transfer, match: "own savings account" }
+  # What the cash is spent on is entered by hand.
+  - { category: internal-transfer, match: "^cash withdrawal" }
+  - { category: authorized-user, cardholder: authorized-user }
+  - { category: reimbursement, direction: in, match: "pays back" }
+  - { category: refund, direction: in, match: "^refund" }
+  - { category: salary, source: bank, direction: in, match: "^payroll" }
+  - { category: groceries, match: "tres lunas|verdemar" }
+  - { category: eating-out, match: "cafe molino|la brasa azul|pixel pizza" }
+  - { category: transport, match: "litoral bus|faro fuel" }
+  - { category: health, match: "botica boreal" }
+  - { category: home, match: "^rent |casa ombu" }
+  - { category: services, match: "electricity coop|fibra sur" }
+  - { category: subscriptions, match: "kitestream|nimbus drive" }
+  - { category: shopping, match: "tienda zorzal|taller pampa bikes" }
+  - { category: fees, match: "^account fee|^stamp tax" }
